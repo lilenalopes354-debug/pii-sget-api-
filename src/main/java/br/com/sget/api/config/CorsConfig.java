@@ -26,6 +26,8 @@ public class CorsConfig {
                 .distinct()
                 .toList();
         configuration.setAllowedOrigins(allowedOrigins);
+        configuration.setAllowedOriginPatterns(List.of(
+                "https://sget-ui-*-lilenalopes354-debug-projects.vercel.app"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
         configuration.setExposedHeaders(List.of("X-XSRF-TOKEN"));
