@@ -149,17 +149,17 @@ Os IDs enviados devem existir. Os tipos de recorrência aceitos são `PONTUAL`, 
 
 ## Entrega 4 — autenticação e gestão
 
-| Tarefa implementada | Evidência |
-|---|---|
-| Login por e-mail e senha, com sessão HTTP | `POST /api/auth/login`; cobertura em `AuthIntegrationTests`. |
-| Logout e consulta do usuário autenticado | `POST /api/auth/logout` e `GET /api/auth/me`. |
-| Proteção dos recursos de negócio e autorização por perfil | `SecurityConfig`; sessão obrigatória e gestão administrativa restrita. |
-| Cadastro de contas apenas por administradores | `POST /api/usuarios`, senha protegida com BCrypt. |
-| Listagem e alteração de perfil/status | `GET/PATCH/PUT /api/usuarios`; impede autoalteração e perda do último administrador. |
-| Recuperação de senha com token aleatório, temporário, de uso único e armazenado com hash | `POST /api/auth/password-reset-requests` e `POST /api/auth/password-resets`. |
-| Envio de redefinição por e-mail configurável | `RecuperacaoSenhaService`; SMTP via variáveis de ambiente. |
-| Proteção CSRF, sessão e CORS configuráveis para SPA | `SecurityConfig`, `CorsConfig` e testes de acesso. |
-| Documentar configuração de deploy da API com variáveis externas | Instruções abaixo; não há implantação executada nem credenciais armazenadas no repositório. |
+| Tarefa implementada | Status | Commit | Evidência |
+|---|---|---|---|
+| Login por e-mail e senha, com sessão HTTP | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `POST /api/auth/login`; cobertura em `AuthIntegrationTests`. |
+| Logout e consulta do usuário autenticado | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `POST /api/auth/logout` e `GET /api/auth/me`. |
+| Proteção dos recursos de negócio e autorização por perfil | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `SecurityConfig`; sessão obrigatória e gestão administrativa restrita. |
+| Cadastro de contas apenas por administradores | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `POST /api/usuarios`, senha protegida com BCrypt. |
+| Listagem e alteração de perfil/status | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `GET/PATCH/PUT /api/usuarios`; impede autoalteração e perda do último administrador. |
+| Recuperação de senha com token aleatório, temporário, de uso único e armazenado com hash | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `POST /api/auth/password-reset-requests` e `POST /api/auth/password-resets`. |
+| Envio de redefinição por e-mail configurável | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `RecuperacaoSenhaService`; SMTP via variáveis de ambiente. |
+| Proteção CSRF, sessão e CORS configuráveis para SPA | Implementada | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | `SecurityConfig`, `CorsConfig` e testes de acesso. |
+| Documentar configuração de deploy da API com variáveis externas | Instruções concluídas; deploy pendente | [`174d706`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/174d706) | Instruções abaixo; não há implantação executada nem credenciais armazenadas no repositório. |
 
 As ações recomendadas no encontro não foram descritas nas informações recebidas e não foram presumidas. A tabela registra apenas os itens implementados a partir dos cartões e do escopo confirmado.
 
