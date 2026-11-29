@@ -107,7 +107,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/dashboard/summary", "/api/equipes",
                                 "/api/escalas", "/api/escalas/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/equipes", "/api/escalas").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/escalas/*").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/equipes/*", "/api/escalas/*").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/equipes/*", "/api/escalas/*").permitAll()
                         .requestMatchers("/api/health", "/api/auth/csrf", "/api/auth/login",
                                 "/api/auth/password-reset-requests", "/api/auth/password-resets")
@@ -127,15 +127,16 @@ public class SecurityConfig {
             return true;
         }
 
+        if ("PUT".equals(method)
+                && (isResourcePath(path, "/api/equipes/") || isResourcePath(path, "/api/escalas/"))) {
+            return true;
+        }
+
         if ("DELETE".equals(method)) {
             return isResourcePath(path, "/api/equipes/") || isResourcePath(path, "/api/escalas/");
         }
 
-        String schedulePathPrefix = "/api/escalas/";
-        return "PUT".equals(method)
-                && path.startsWith(schedulePathPrefix)
-                && !path.substring(schedulePathPrefix.length()).isEmpty()
-                && !path.substring(schedulePathPrefix.length()).contains("/");
+        return false;
     }
 
     private boolean isResourcePath(String path, String prefix) {

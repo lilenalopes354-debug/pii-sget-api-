@@ -160,6 +160,22 @@ class AuthIntegrationTests {
     }
 
     @Test
+    void anonymousCanUpdateTeamWithoutCsrfToken() throws Exception {
+        Equipe equipe = new Equipe();
+        equipe.setNome("Equipe editável " + java.util.UUID.randomUUID());
+        equipe = equipeRepository.saveAndFlush(equipe);
+
+        mockMvc.perform(put("/api/equipes/{id}", equipe.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Equipe atualizada","descricao":"Descrição atualizada"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Equipe atualizada"))
+                .andExpect(jsonPath("$.descricao").value("Descrição atualizada"));
+    }
+
+    @Test
     void anonymousCanDeleteUnassignedTeamWithoutCsrfToken() throws Exception {
         Equipe equipe = new Equipe();
         equipe.setNome("Equipe para excluir " + java.util.UUID.randomUUID());
