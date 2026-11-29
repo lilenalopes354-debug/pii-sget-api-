@@ -14,12 +14,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import java.time.LocalDate;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class ApiEndpointsIntegrationTests {
 
     @Autowired
@@ -56,6 +59,7 @@ class ApiEndpointsIntegrationTests {
     void collaboratorCanBeCreatedListedUpdatedAndDeleted() throws Exception {
         String unique = UUID.randomUUID().toString();
         String createdResponse = mockMvc.perform(post("/api/colaboradores")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -79,6 +83,7 @@ class ApiEndpointsIntegrationTests {
                 .andExpect(jsonPath("$.email").value(unique + "@sget.test"));
 
         mockMvc.perform(put("/api/colaboradores/{id}", id)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -90,7 +95,7 @@ class ApiEndpointsIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Atualizado " + unique));
 
-        mockMvc.perform(delete("/api/colaboradores/{id}", id))
+        mockMvc.perform(delete("/api/colaboradores/{id}", id).with(csrf()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/colaboradores/{id}", id))
                 .andExpect(status().isNotFound());
@@ -111,6 +116,7 @@ class ApiEndpointsIntegrationTests {
 
         LocalDate data = LocalDate.now().plusDays(1);
         String createdResponse = mockMvc.perform(post("/api/escalas")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(scheduleRequest(
                                 "Plantão " + unique, data, equipe.getId(), colaborador.getId())))
@@ -136,6 +142,7 @@ class ApiEndpointsIntegrationTests {
                 "/api/escalas/colaborador/%d".formatted(colaborador.getId()), id);
 
         mockMvc.perform(put("/api/escalas/{id}", id)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(scheduleRequest(
                                 "Plantão atualizado " + unique,
@@ -145,7 +152,7 @@ class ApiEndpointsIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Plantão atualizado " + unique));
 
-        mockMvc.perform(delete("/api/escalas/{id}", id))
+        mockMvc.perform(delete("/api/escalas/{id}", id).with(csrf()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/escalas/{id}", id))
                 .andExpect(status().isNotFound());
@@ -158,6 +165,7 @@ class ApiEndpointsIntegrationTests {
         equipe = equipeRepository.saveAndFlush(equipe);
 
         mockMvc.perform(post("/api/escalas")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

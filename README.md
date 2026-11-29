@@ -10,17 +10,23 @@ API REST do Sistema de Gestão de Escalas de Trabalho (SGET).
 - Spring Data JPA e Hibernate
 - PostgreSQL
 - Jakarta Bean Validation
+- Spring Security com sessão HTTP, cookies e proteção CSRF
+- BCrypt para armazenamento de senhas
+- SMTP configurável para recuperação de senha
 - Maven Wrapper
 
-O projeto não configura autenticação ou autorização. Não envie dados sensíveis para os endpoints.
+Os endpoints de negócio exigem autenticação. A gestão de contas exige perfil `ADMIN`; o endpoint de saúde e os fluxos públicos de login/recuperação são exceções. Não envie segredos para o repositório.
 
 ## Estrutura
 
 - `controller/`: endpoints REST para colaboradores, equipes e escalas.
-- `model/`: entidades JPA `Colaborador`, `Equipe` e `Escala`.
+- `model/`: entidades JPA de negócio, usuários, perfis e tokens de recuperação.
 - `repository/`: persistência com Spring Data JPA.
-- `dto/`: dados de entrada para criação e atualização de escalas.
-- `config/CorsConfig.java`: CORS para a interface Vite local (`http://localhost:5173`).
+- `dto/`: contratos de entrada e saída da API.
+- `service/`: gestão de usuários e recuperação de senha.
+- `config/SecurityConfig.java`: autenticação por sessão, CSRF e autorização por perfil.
+- `config/CorsConfig.java`: CORS com credenciais para origens autorizadas.
+- `config/AdminBootstrap.java`: criação inicial opcional de administrador via variáveis de ambiente.
 - `src/test/`: testes de inicialização e integração dos endpoints.
 
 ## Executar localmente
@@ -34,22 +40,54 @@ No PowerShell:
 .\mvnw.cmd spring-boot:run
 ```
 
-A aplicação fica disponível em `http://localhost:8080`. O teste de integração usa o PostgreSQL configurado para a aplicação; execute-o com a base acessível. Os dados criados pelos testes são revertidos ao final de cada teste.
+A aplicação fica disponível em `http://localhost:8080`. Configure `SGET_ADMIN_EMAIL` e `SGET_ADMIN_PASSWORD` antes da primeira execução para criar a conta administrativa inicial; a senha deve ter entre 12 e 72 caracteres. Sem as duas variáveis, a API inicia, mas registra um aviso e não cria uma conta padrão.
+
+Para produção, também configure:
+
+| Variável | Finalidade | Exemplo de configuração |
+|---|---|---|
+| `APP_CORS_ALLOWED_ORIGINS` | Origens exatas da UI, separadas por vírgula | `https://sua-ui.example` |
+| `APP_UI_BASE_URL` | Base da UI usada no link de redefinição | `https://sua-ui.example` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Envio de e-mails de recuperação | Valores fornecidos pelo serviço SMTP |
+| `SESSION_COOKIE_SAME_SITE`, `CSRF_COOKIE_SAME_SITE` | Política SameSite dos cookies | `None` para UI e API em sites diferentes |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Restringe cookies a HTTPS | `true` em produção HTTPS |
+
+Quando a UI e a API estiverem em domínios diferentes, configure ambos os cookies com `SameSite=None` e `Secure=true`, CORS com a origem exata da UI e HTTPS nos dois serviços. A recuperação de senha responde `503` quando SMTP não está configurado; em implantação, valide o envio real de e-mail.
+
+O teste de integração usa o PostgreSQL configurado para a aplicação; execute-o com a base acessível. Os dados criados pelos testes são revertidos ao final de cada teste.
 
 ## Validação executada
 
-No ambiente de desenvolvimento, `.\mvnw.cmd test` concluiu com sucesso: **5 testes, 0 falhas, 0 erros e 0 ignorados**, incluindo os fluxos MockMvc abaixo. Os resultados detalhados ficam em `target/surefire-reports/` após executar o comando.
+No ambiente de desenvolvimento, `.\mvnw.cmd test` concluiu com sucesso: **13 testes, 0 falhas, 0 erros e 0 ignorados**, incluindo os fluxos MockMvc abaixo. Os resultados detalhados ficam em `target/surefire-reports/` após executar o comando.
 
 - `GET /api/health` retorna `200` e `status: ok`.
 - Fluxo de colaborador: criar, listar, buscar, atualizar e excluir; a busca posterior à exclusão retorna `404`.
 - Fluxo de escala: criar, listar, buscar, filtrar por período/equipe/colaborador, atualizar e excluir; a busca posterior à exclusão retorna `404`.
 - Horário de escala inválido retorna `400`.
+- Login cria sessão, permite consultar `/api/auth/me`, rejeita senha incorreta e retorna `401` sem sessão.
+- Endpoint CSRF emite token no cookie legível pela SPA; logout invalida a sessão.
+- Perfil `USUARIO` não acessa gestão de contas (`403`); uma conta não pode desativar a si própria.
 
 Os testes de integração executam contra o PostgreSQL configurado e revertem os dados de teste ao final de cada cenário.
 
 ## Endpoints implementados
 
 Todos os recursos usam JSON, exceto os parâmetros de consulta.
+
+| Método | Endpoint | Acesso | Descrição |
+|---|---|---|---|
+| `GET` | `/api/auth/csrf` | Público | Emite token CSRF para uso nos próximos envios. |
+| `POST` | `/api/auth/login` | Público + CSRF | Autentica e cria sessão. |
+| `GET` | `/api/auth/me` | Autenticado | Retorna a conta da sessão atual. |
+| `POST` | `/api/auth/logout` | Autenticado + CSRF | Encerra a sessão. |
+| `POST` | `/api/auth/password-reset-requests` | Público + CSRF | Solicita e-mail com token temporário de redefinição. |
+| `POST` | `/api/auth/password-resets` | Público + CSRF | Redefine a senha com token válido. |
+| `GET` | `/api/usuarios` | `ADMIN` | Lista contas sem retornar hashes de senha. |
+| `POST` | `/api/usuarios` | `ADMIN` + CSRF | Cria conta; perfil padrão `USUARIO`. |
+| `PATCH` | `/api/usuarios/{id}/perfil?perfil=ADMIN` | `ADMIN` + CSRF | Altera perfil, sem permitir autoalteração ou remover o último administrador ativo. |
+| `PUT` | `/api/usuarios/{id}/status?ativo=false` | `ADMIN` + CSRF | Ativa/desativa conta, sem permitir autoalteração ou desativar o último administrador ativo. |
+
+Os endpoints de dados de negócio descritos abaixo exigem sessão autenticada. Operações `DELETE` também exigem perfil `ADMIN`. Toda requisição de alteração deve enviar o token CSRF no cabeçalho `X-XSRF-TOKEN`; a UI cuida desse fluxo automaticamente.
 
 | Método | Endpoint | Descrição |
 |---|---|---|
@@ -108,6 +146,28 @@ Content-Type: application/json
 ```
 
 Os IDs enviados devem existir. Os tipos de recorrência aceitos são `PONTUAL`, `DIARIA`, `SEMANAL` e `MENSAL`; uma recorrência não pontual exige uma data final.
+
+## Entrega 4 — autenticação e gestão
+
+| Tarefa implementada | Evidência |
+|---|---|
+| Login por e-mail e senha, com sessão HTTP | `POST /api/auth/login`; cobertura em `AuthIntegrationTests`. |
+| Logout e consulta do usuário autenticado | `POST /api/auth/logout` e `GET /api/auth/me`. |
+| Proteção dos recursos de negócio e autorização por perfil | `SecurityConfig`; sessão obrigatória e gestão administrativa restrita. |
+| Cadastro de contas apenas por administradores | `POST /api/usuarios`, senha protegida com BCrypt. |
+| Listagem e alteração de perfil/status | `GET/PATCH/PUT /api/usuarios`; impede autoalteração e perda do último administrador. |
+| Recuperação de senha com token aleatório, temporário, de uso único e armazenado com hash | `POST /api/auth/password-reset-requests` e `POST /api/auth/password-resets`. |
+| Envio de redefinição por e-mail configurável | `RecuperacaoSenhaService`; SMTP via variáveis de ambiente. |
+| Proteção CSRF, sessão e CORS configuráveis para SPA | `SecurityConfig`, `CorsConfig` e testes de acesso. |
+| Documentar configuração de deploy da API com variáveis externas | Instruções abaixo; não há implantação executada nem credenciais armazenadas no repositório. |
+
+As ações recomendadas no encontro não foram descritas nas informações recebidas e não foram presumidas. A tabela registra apenas os itens implementados a partir dos cartões e do escopo confirmado.
+
+### Publicação no Render (instruções; não executada)
+
+Crie o serviço web a partir do repositório API, usando ambiente Java, branch `main`, comando de build `./mvnw -B clean package -DskipTests` e comando de inicialização `java -jar target/pii-sget-api-0.0.1-SNAPSHOT.jar`. Configure pelo painel do provedor, sem incluí-las no repositório: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SGET_ADMIN_EMAIL`, `SGET_ADMIN_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS`, `APP_UI_BASE_URL` e as variáveis SMTP.
+
+Não foi criado recurso remoto nem realizado deploy. A publicação requer selecionar/validar o banco PostgreSQL e fornecer as configurações secretas e de domínio no provedor.
 
 ## Tarefas da API implementadas
 
