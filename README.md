@@ -63,7 +63,7 @@ O teste de integração usa o PostgreSQL configurado para a aplicação; execute
 
 ## Validação executada
 
-No ambiente de desenvolvimento, `.\mvnw.cmd test` concluiu com sucesso: **13 testes, 0 falhas, 0 erros e 0 ignorados**, incluindo os fluxos MockMvc abaixo. Os resultados detalhados ficam em `target/surefire-reports/` após executar o comando.
+No ambiente de desenvolvimento, `.\mvnw.cmd test` concluiu com sucesso: **15 testes, 0 falhas, 0 erros e 0 ignorados**, incluindo os fluxos MockMvc abaixo. Os resultados detalhados ficam em `target/surefire-reports/` após executar o comando.
 
 - `GET /api/health` retorna `200` e `status: ok`.
 - Fluxo de colaborador: criar, listar, buscar, atualizar e excluir; a busca posterior à exclusão retorna `404`.
@@ -72,6 +72,7 @@ No ambiente de desenvolvimento, `.\mvnw.cmd test` concluiu com sucesso: **13 tes
 - Login cria sessão, permite consultar `/api/auth/me`, rejeita senha incorreta e retorna `401` sem sessão.
 - Endpoint CSRF emite token no cookie legível pela SPA; logout invalida a sessão.
 - Perfil `USUARIO` não acessa gestão de contas (`403`); uma conta não pode desativar a si própria.
+- Preflight CORS aceita `https://sget-ui.vercel.app` com credenciais e rejeita origem desconhecida.
 
 Os testes de integração executam contra o PostgreSQL configurado e revertem os dados de teste ao final de cada cenário.
 
