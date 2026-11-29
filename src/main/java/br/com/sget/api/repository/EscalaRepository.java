@@ -14,6 +14,8 @@ public interface EscalaRepository extends JpaRepository<Escala, Long> {
     // Buscar escalas vinculadas a uma equipe específica
     List<Escala> findByEquipeId(Long equipeId);
 
+    boolean existsByEquipe_Id(Long equipeId);
+
     // Buscar todas as escalas que contêm um colaborador específico
     List<Escala> findByColaboradoresId(Long colaboradorId);
 }

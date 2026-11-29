@@ -2,8 +2,10 @@ package br.com.sget.api;
 
 import br.com.sget.api.model.PerfilUsuario;
 import br.com.sget.api.model.Equipe;
+import br.com.sget.api.model.Escala;
 import br.com.sget.api.model.Usuario;
 import br.com.sget.api.repository.EquipeRepository;
+import br.com.sget.api.repository.EscalaRepository;
 import br.com.sget.api.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,8 +20,12 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.test.context.support.WithMockUser;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -43,6 +49,9 @@ class AuthIntegrationTests {
 
     @Autowired
     private EquipeRepository equipeRepository;
+
+    @Autowired
+    private EscalaRepository escalaRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -148,6 +157,52 @@ class AuthIntegrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nome").value("Escala pública de teste"))
                 .andExpect(jsonPath("$.colaboradores").doesNotExist());
+    }
+
+    @Test
+    void anonymousCanDeleteUnassignedTeamWithoutCsrfToken() throws Exception {
+        Equipe equipe = new Equipe();
+        equipe.setNome("Equipe para excluir " + java.util.UUID.randomUUID());
+        equipe = equipeRepository.saveAndFlush(equipe);
+
+        mockMvc.perform(delete("/api/equipes/{id}", equipe.getId()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void anonymousCannotDeleteTeamThatHasSchedules() throws Exception {
+        Equipe equipe = new Equipe();
+        equipe.setNome("Equipe vinculada " + java.util.UUID.randomUUID());
+        equipe = equipeRepository.saveAndFlush(equipe);
+
+        Escala escala = new Escala();
+        escala.setNome("Escala vinculada");
+        escala.setData(LocalDate.now().plusDays(1));
+        escala.setHoraInicio(LocalTime.of(9, 0));
+        escala.setHoraFim(LocalTime.of(17, 0));
+        escala.setEquipe(equipe);
+        escalaRepository.saveAndFlush(escala);
+
+        mockMvc.perform(delete("/api/equipes/{id}", equipe.getId()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void anonymousCanDeleteScheduleWithoutCsrfToken() throws Exception {
+        Equipe equipe = new Equipe();
+        equipe.setNome("Equipe da escala " + java.util.UUID.randomUUID());
+        equipe = equipeRepository.saveAndFlush(equipe);
+
+        Escala escala = new Escala();
+        escala.setNome("Escala para excluir");
+        escala.setData(LocalDate.now().plusDays(1));
+        escala.setHoraInicio(LocalTime.of(9, 0));
+        escala.setHoraFim(LocalTime.of(17, 0));
+        escala.setEquipe(equipe);
+        escala = escalaRepository.saveAndFlush(escala);
+
+        mockMvc.perform(delete("/api/escalas/{id}", escala.getId()))
+                .andExpect(status().isNoContent());
     }
 
     @Test

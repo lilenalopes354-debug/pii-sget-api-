@@ -3,10 +3,13 @@ package br.com.sget.api.controller;
 import br.com.sget.api.dto.EquipeRequest;
 import br.com.sget.api.model.Equipe;
 import br.com.sget.api.repository.EquipeRepository;
+import br.com.sget.api.repository.EscalaRepository;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,9 +24,11 @@ import java.util.List;
 public class EquipeController {
 
     private final EquipeRepository equipeRepository;
+    private final EscalaRepository escalaRepository;
 
-    public EquipeController(EquipeRepository equipeRepository) {
+    public EquipeController(EquipeRepository equipeRepository, EscalaRepository escalaRepository) {
         this.equipeRepository = equipeRepository;
+        this.escalaRepository = escalaRepository;
     }
 
     @GetMapping
@@ -48,5 +53,19 @@ public class EquipeController {
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma equipe com esse nome", exception);
         }
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluir(@PathVariable Long id) {
+        if (!equipeRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipe não encontrada");
+        }
+        if (escalaRepository.existsByEquipe_Id(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Não é possível excluir uma equipe que possui escalas cadastradas");
+        }
+        equipeRepository.deleteById(id);
     }
 }
