@@ -99,6 +99,19 @@ class AuthIntegrationTests {
     }
 
     @Test
+    void anonymousCanCreateTeamWithValidCsrfToken() throws Exception {
+        mockMvc.perform(post("/api/equipes")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Equipe pública de teste","descricao":"Cadastro sem login"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nome").value("Equipe pública de teste"))
+                .andExpect(jsonPath("$.id").isNumber());
+    }
+
+    @Test
     void userRoleCannotAccessAdminUserManagement() throws Exception {
         mockMvc.perform(get("/api/usuarios").with(user("regular").roles("USUARIO")))
                 .andExpect(status().isForbidden());
