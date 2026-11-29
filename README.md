@@ -51,8 +51,11 @@ Para produção, também configure:
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Envio de e-mails de recuperação | Valores fornecidos pelo serviço SMTP |
 | `SESSION_COOKIE_SAME_SITE`, `CSRF_COOKIE_SAME_SITE` | Política SameSite dos cookies | `None` para UI e API em sites diferentes |
 | `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Restringe cookies a HTTPS | `true` em produção HTTPS |
+| `PORT` | Porta HTTP fornecida pelo Render | É detectada automaticamente pela API; padrão local `8080` |
 
 Quando a UI e a API estiverem em domínios diferentes, configure ambos os cookies com `SameSite=None` e `Secure=true`, CORS com a origem exata da UI e HTTPS nos dois serviços. A recuperação de senha responde `503` quando SMTP não está configurado; em implantação, valide o envio real de e-mail.
+
+Como `*.vercel.app` e `*.onrender.com` são domínios diferentes, navegadores com bloqueio de cookies de terceiros podem impedir a sessão entre UI e API. Para uma sessão confiável, configure domínios próprios sob o mesmo domínio registrável (por exemplo, `app.exemplo.com` e `api.exemplo.com`) e mantenha HTTPS.
 
 O teste de integração usa o PostgreSQL configurado para a aplicação; execute-o com a base acessível. Os dados criados pelos testes são revertidos ao final de cada teste.
 
@@ -163,11 +166,22 @@ Os IDs enviados devem existir. Os tipos de recorrência aceitos são `PONTUAL`, 
 
 As ações recomendadas no encontro não foram descritas nas informações recebidas e não foram presumidas. A tabela registra apenas os itens implementados a partir dos cartões e do escopo confirmado.
 
-### Publicação no Render (instruções; não executada)
+### Publicar a API no Render com Docker
 
-Crie o serviço web a partir do repositório API, usando ambiente Java, branch `main`, comando de build `./mvnw -B clean package -DskipTests` e comando de inicialização `java -jar target/pii-sget-api-0.0.1-SNAPSHOT.jar`. Configure pelo painel do provedor, sem incluí-las no repositório: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SGET_ADMIN_EMAIL`, `SGET_ADMIN_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS`, `APP_UI_BASE_URL` e as variáveis SMTP.
+O erro `failed to read dockerfile: open Dockerfile: no such file or directory` ocorre porque o serviço Render está configurado para usar Docker e o repositório não tinha um arquivo `Dockerfile` na raiz. O repositório agora inclui `Dockerfile` e `.dockerignore`.
 
-Não foi criado recurso remoto nem realizado deploy. A publicação requer selecionar/validar o banco PostgreSQL e fornecer as configurações secretas e de domínio no provedor.
+No serviço Web já criado no Render, confira:
+
+1. **Runtime:** Docker.
+2. **Branch:** `main`.
+3. **Root Directory:** vazio (raiz do repositório).
+4. **Dockerfile Path:** `./Dockerfile`.
+5. **Docker Build Context Directory:** `.`.
+6. Salve e execute **Manual Deploy → Deploy latest commit**.
+
+Configure no painel do serviço (não no repositório) `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SGET_ADMIN_EMAIL`, `SGET_ADMIN_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS`, `APP_UI_BASE_URL` e as variáveis SMTP. Use a URL JDBC do PostgreSQL Render (`jdbc:postgresql://...`) e o host/credenciais apropriados. O Render fornece `PORT`; a aplicação já usa essa variável. O Dockerfile compila sem executar testes porque os testes de integração precisam de PostgreSQL acessível; rode `.\mvnw.cmd test` antes de publicar.
+
+O código Docker e as instruções foram adicionados ao GitHub, mas não executei o deploy do Render nem configurei o painel, banco, credenciais ou SMTP.
 
 ## Tarefas da API implementadas
 
