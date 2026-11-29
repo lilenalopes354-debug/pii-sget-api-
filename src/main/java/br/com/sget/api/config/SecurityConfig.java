@@ -1,6 +1,7 @@
 package br.com.sget.api.config;
 
 import br.com.sget.api.repository.UsuarioRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -90,7 +91,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
-                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .ignoringRequestMatchers(this::isPublicApiMutation))
                 .sessionManagement(Customizer.withDefaults())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -115,5 +117,19 @@ public class SecurityConfig {
                         .anyRequest().permitAll());
 
         return http.build();
+    }
+
+    private boolean isPublicApiMutation(HttpServletRequest request) {
+        String method = request.getMethod();
+        String path = request.getRequestURI();
+        if ("POST".equals(method) && ("/api/equipes".equals(path) || "/api/escalas".equals(path))) {
+            return true;
+        }
+
+        String schedulePathPrefix = "/api/escalas/";
+        return "PUT".equals(method)
+                && path.startsWith(schedulePathPrefix)
+                && !path.substring(schedulePathPrefix.length()).isEmpty()
+                && !path.substring(schedulePathPrefix.length()).contains("/");
     }
 }

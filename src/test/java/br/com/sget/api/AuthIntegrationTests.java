@@ -116,9 +116,8 @@ class AuthIntegrationTests {
     }
 
     @Test
-    void anonymousCanCreateTeamWithValidCsrfToken() throws Exception {
+    void anonymousCanCreateTeamWithoutCsrfToken() throws Exception {
         mockMvc.perform(post("/api/equipes")
-                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome":"Equipe pública de teste","descricao":"Cadastro sem login"}
@@ -129,13 +128,12 @@ class AuthIntegrationTests {
     }
 
     @Test
-    void anonymousCanCreateScheduleWithoutAssigningCollaborators() throws Exception {
+    void anonymousCanCreateScheduleWithoutCsrfOrCollaborators() throws Exception {
         Equipe equipe = new Equipe();
         equipe.setNome("Equipe escala " + java.util.UUID.randomUUID());
         equipe = equipeRepository.saveAndFlush(equipe);
 
         mockMvc.perform(post("/api/escalas")
-                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -150,6 +148,17 @@ class AuthIntegrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nome").value("Escala pública de teste"))
                 .andExpect(jsonPath("$.colaboradores").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void protectedMutationStillRequiresCsrfToken() throws Exception {
+        mockMvc.perform(post("/api/colaboradores")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Colaborador protegido","email":"protegido@sget.test"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 
     @Test
