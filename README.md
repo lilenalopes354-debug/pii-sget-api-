@@ -109,18 +109,26 @@ Content-Type: application/json
 
 Os IDs enviados devem existir. Os tipos de recorrência aceitos são `PONTUAL`, `DIARIA`, `SEMANAL` e `MENSAL`; uma recorrência não pontual exige uma data final.
 
-## Funcionalidades da API verificáveis no código
+## Tarefas da API implementadas
 
-1. Verificação de disponibilidade da API.
-2. Listagem de equipes.
-3. Criação e validação de colaboradores.
-4. Listagem de colaboradores.
-5. Busca de colaborador por ID.
-6. Atualização e exclusão de colaboradores.
-7. Criação de escalas com associação a equipe e colaboradores.
-8. Listagem e busca de escalas por ID.
-9. Atualização e exclusão de escalas.
-10. Filtros de escalas por período, equipe e colaborador.
+A tabela separa as operações demonstráveis no código para facilitar a conferência do mínimo de oito tarefas. O status do Trello foi deixado de fora conforme o escopo atual. O commit de implementação indicado é o commit agregado da Entrega 3; os testes de integração adicionados posteriormente estão associados ao commit de documentação e testes.
+
+| Tarefa implementada | Projeto | Commit | Evidência no projeto |
+|---|---|---|---|
+| Expor endpoint de saúde da API | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`GET /api/health`](src/main/java/br/com/sget/api/HealthController.java); validado em [`healthEndpointReturnsOperationalStatus`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Listar equipes | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`GET /api/equipes`](src/main/java/br/com/sget/api/controller/EquipeController.java). |
+| Criar colaborador com validação | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`POST /api/colaboradores`](src/main/java/br/com/sget/api/controller/ColaboradorController.java); fluxo integrado de CRUD em [`collaboratorCanBeCreatedListedUpdatedAndDeleted`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Listar colaboradores | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`GET /api/colaboradores`](src/main/java/br/com/sget/api/controller/ColaboradorController.java); fluxo integrado de CRUD em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Buscar colaborador por ID e responder `404` quando ausente | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`GET /api/colaboradores/{id}`](src/main/java/br/com/sget/api/controller/ColaboradorController.java); testado antes e depois da exclusão em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Atualizar colaborador | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`PUT /api/colaboradores/{id}`](src/main/java/br/com/sget/api/controller/ColaboradorController.java); fluxo de atualização em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Excluir colaborador | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`DELETE /api/colaboradores/{id}`](src/main/java/br/com/sget/api/controller/ColaboradorController.java); verifica `204` e `404` posterior em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Criar escala com validação de dados, equipe, colaboradores e horários | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`POST /api/escalas`](src/main/java/br/com/sget/api/controller/EscalaController.java); cenários válidos e horário inválido em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Listar escalas e buscar uma escala por ID | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`GET /api/escalas` e `GET /api/escalas/{id}`](src/main/java/br/com/sget/api/controller/EscalaController.java); fluxo integrado em [`scheduleCanBeCreatedFilteredUpdatedAndDeleted`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Atualizar escala existente | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`PUT /api/escalas/{id}`](src/main/java/br/com/sget/api/controller/EscalaController.java); testado em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Excluir escala e retornar `404` em busca posterior | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | [`DELETE /api/escalas/{id}`](src/main/java/br/com/sget/api/controller/EscalaController.java); testado em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+| Filtrar escalas por período, equipe e colaborador | API | [`8549f5b`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/8549f5b502d5bb6e10be615ce94d2e6c092cbf9c) | Endpoints em [`EscalaController`](src/main/java/br/com/sget/api/controller/EscalaController.java) e consultas em [`EscalaRepository`](src/main/java/br/com/sget/api/repository/EscalaRepository.java); três filtros exercitados em [`ApiEndpointsIntegrationTests`](src/test/java/br/com/sget/api/ApiEndpointsIntegrationTests.java). |
+
+O commit que adicionou esta matriz e os testes de integração é [`83b3793`](https://github.com/lilenalopes354-debug/pii-sget-api-/commit/83b37931f3bb83c3306efefaded9d5ecafdb6697). O resultado executado está resumido em [Validação executada](#validação-executada); o Maven também gera relatórios locais em `target/surefire-reports/`.
 
 ## Histórico da implementação
 
