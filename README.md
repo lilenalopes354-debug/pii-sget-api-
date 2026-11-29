@@ -46,7 +46,7 @@ Para produção, também configure:
 
 | Variável | Finalidade | Exemplo de configuração |
 |---|---|---|
-| `APP_CORS_ALLOWED_ORIGINS` | Origens exatas da UI, separadas por vírgula | `https://sua-ui.example` |
+| `APP_CORS_ALLOWED_ORIGINS` | Origens adicionais da UI, separadas por vírgula | `https://sua-ui.example` |
 | `APP_UI_BASE_URL` | Base da UI usada no link de redefinição | `https://sua-ui.example` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Envio de e-mails de recuperação | Valores fornecidos pelo serviço SMTP |
 | `SESSION_COOKIE_SAME_SITE`, `CSRF_COOKIE_SAME_SITE` | Política SameSite dos cookies | `None` para UI e API em sites diferentes |
@@ -54,6 +54,8 @@ Para produção, também configure:
 | `PORT` | Porta HTTP fornecida pelo Render | É detectada automaticamente pela API; padrão local `8080` |
 
 Quando a UI e a API estiverem em domínios diferentes, configure ambos os cookies com `SameSite=None` e `Secure=true`, CORS com a origem exata da UI e HTTPS nos dois serviços. A recuperação de senha responde `503` quando SMTP não está configurado; em implantação, valide o envio real de e-mail.
+
+As origens `http://localhost:5173` e `https://sget-ui.vercel.app` estão incluídas na lista permitida padrão. `APP_CORS_ALLOWED_ORIGINS` permite acrescentar outros domínios exatos. Reinicie/reimplante o serviço da API depois de alterar variáveis no Render.
 
 Como `*.vercel.app` e `*.onrender.com` são domínios diferentes, navegadores com bloqueio de cookies de terceiros podem impedir a sessão entre UI e API. Para uma sessão confiável, configure domínios próprios sob o mesmo domínio registrável (por exemplo, `app.exemplo.com` e `api.exemplo.com`) e mantenha HTTPS.
 
@@ -181,7 +183,7 @@ No serviço Web já criado no Render, confira:
 
 Configure no painel do serviço (não no repositório) `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SGET_ADMIN_EMAIL`, `SGET_ADMIN_PASSWORD`, `APP_CORS_ALLOWED_ORIGINS`, `APP_UI_BASE_URL` e as variáveis SMTP. Use a URL JDBC do PostgreSQL Render (`jdbc:postgresql://...`) e o host/credenciais apropriados. O Render fornece `PORT`; a aplicação já usa essa variável. O Dockerfile compila sem executar testes porque os testes de integração precisam de PostgreSQL acessível; rode `.\mvnw.cmd test` antes de publicar.
 
-O código Docker e as instruções foram adicionados ao GitHub, mas não executei o deploy do Render nem configurei o painel, banco, credenciais ou SMTP.
+O código Docker e as instruções foram adicionados ao GitHub, mas o deploy do Render, o painel, banco, credenciais e SMTP devem ser configurados no serviço correspondente.
 
 ## Tarefas da API implementadas
 

@@ -9,18 +9,23 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Configuration
 public class CorsConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.cors.allowed-origins:http://localhost:5173}") String origins) {
+            @Value("${app.cors.allowed-origins:http://localhost:5173,https://sget-ui.vercel.app}") String origins) {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.stream(origins.split(","))
+        List<String> allowedOrigins = Stream.concat(
+                        Stream.of("http://localhost:5173", "https://sget-ui.vercel.app"),
+                        Arrays.stream(origins.split(",")))
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
-                .toList());
+                .distinct()
+                .toList();
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
         configuration.setExposedHeaders(List.of("X-XSRF-TOKEN"));
