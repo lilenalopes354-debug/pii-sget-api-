@@ -102,7 +102,10 @@ public class SecurityConfig {
                                 response.sendError(403)))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/equipes").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/dashboard/summary", "/api/equipes",
+                                "/api/escalas", "/api/escalas/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/equipes", "/api/escalas").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/escalas/*").permitAll()
                         .requestMatchers("/api/health", "/api/auth/csrf", "/api/auth/login",
                                 "/api/auth/password-reset-requests", "/api/auth/password-resets")
                         .permitAll()

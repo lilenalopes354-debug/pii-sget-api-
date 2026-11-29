@@ -1,7 +1,9 @@
 package br.com.sget.api;
 
 import br.com.sget.api.model.PerfilUsuario;
+import br.com.sget.api.model.Equipe;
 import br.com.sget.api.model.Usuario;
+import br.com.sget.api.repository.EquipeRepository;
 import br.com.sget.api.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,9 @@ class AuthIntegrationTests {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private EquipeRepository equipeRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -94,8 +99,20 @@ class AuthIntegrationTests {
 
     @Test
     void protectedEndpointRejectsAnonymousRequest() throws Exception {
-        mockMvc.perform(get("/api/equipes"))
+        mockMvc.perform(get("/api/colaboradores"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void anonymousCanReadTeamsAndSchedulesWithoutCollaboratorDetails() throws Exception {
+        mockMvc.perform(get("/api/equipes"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/escalas"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/dashboard/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipes").isNumber())
+                .andExpect(jsonPath("$.colaboradores").isNumber());
     }
 
     @Test
@@ -109,6 +126,30 @@ class AuthIntegrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nome").value("Equipe pública de teste"))
                 .andExpect(jsonPath("$.id").isNumber());
+    }
+
+    @Test
+    void anonymousCanCreateScheduleWithoutAssigningCollaborators() throws Exception {
+        Equipe equipe = new Equipe();
+        equipe.setNome("Equipe escala " + java.util.UUID.randomUUID());
+        equipe = equipeRepository.saveAndFlush(equipe);
+
+        mockMvc.perform(post("/api/escalas")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nome":"Escala pública de teste",
+                                  "data":"2026-12-01",
+                                  "horaInicio":"09:00:00",
+                                  "horaFim":"17:00:00",
+                                  "equipeId":%d,
+                                  "colaboradorIds":[]
+                                }
+                                """.formatted(equipe.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nome").value("Escala pública de teste"))
+                .andExpect(jsonPath("$.colaboradores").doesNotExist());
     }
 
     @Test

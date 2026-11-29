@@ -11,6 +11,8 @@ import br.com.sget.api.repository.EscalaRepository;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -39,8 +41,11 @@ public class EscalaController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Escala criar(@Valid @RequestBody EscalaRequestDTO dados) {
+    public Escala criar(
+            @Valid @RequestBody EscalaRequestDTO dados,
+            Authentication authentication) {
 
+        validarAtribuicaoPublica(dados, authentication);
         validarHorarios(dados.getHoraInicio(), dados.getHoraFim());
         validarRecorrencia(
                 dados.getTipoRecorrencia(),
@@ -99,8 +104,10 @@ public class EscalaController {
     @PutMapping("/{id}")
     public Escala atualizar(
             @PathVariable Long id,
-            @Valid @RequestBody EscalaRequestDTO dados) {
+            @Valid @RequestBody EscalaRequestDTO dados,
+            Authentication authentication) {
 
+        validarAtribuicaoPublica(dados, authentication);
         Escala escala = escalaRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -158,6 +165,19 @@ public class EscalaController {
 
         escala.setDataFimRecorrencia(
                 dados.getDataFimRecorrencia());
+    }
+
+    private void validarAtribuicaoPublica(
+            EscalaRequestDTO dados,
+            Authentication authentication) {
+        boolean anonymous = authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken;
+        if (anonymous && dados.getColaboradorIds() != null && !dados.getColaboradorIds().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "É necessário autenticação para associar colaboradores a uma escala");
+        }
     }
 
     private void validarHorarios(
